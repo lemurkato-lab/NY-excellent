@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ёлка желаний · С Новым годом!</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#fffbeb;background:radial-gradient(ellipse at 68% 52%,#195154,transparent 58%),linear-gradient(#041620,#0a2b36 75%,#184451);font:17px/1.5 system-ui,sans-serif}
+canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#night,#snow{position:fixed}main{position:relative;max-width:1280px;margin:auto;min-height:100svh;display:flex;align-items:center;justify-content:center;padding:32px 4%}
+article{width:42%;padding-left:3%}small{color:#f4ce88;font-size:12px;letter-spacing:.23em;text-transform:uppercase;font-weight:600}
+h1,h2{font:normal clamp(75px,8.6vw,128px)/.95 Georgia,serif;letter-spacing:-.05em;margin:28px 0}
+em{color:#ffdc95}p{color:#c8dfdf;max-width:335px;margin:0 0 32px;text-wrap:pretty}
+button{cursor:pointer;color:inherit;border:0;background:none;font:inherit;transition:transform .22s}
+button:hover{transform:translateY(-3px)}button:focus-visible{outline:3px solid white;outline-offset:5px}
+.action{background:linear-gradient(110deg,#ffedc4,#edbd6c);color:#142c2c;padding:15px 26px;border-radius:40px;font-size:16px;font-weight:600;box-shadow:0 4px 35px #ffbd4121}
+#tree{width:min(58%,75svh);aspect-ratio:6/7;position:relative;container-type:inline-size}
+.ball{position:absolute;width:11%;aspect-ratio:1;translate:-50% -50%;border-radius:100%;font:bold 5.2cqw Georgia;color:#fff4d4;text-shadow:0 2px 4px #32000488;background:radial-gradient(ellipse 13% 8% at 27% 19%,#ffffffcc,transparent),radial-gradient(circle at 34% 26%,var(--light),var(--mid) 39%,var(--dark) 76%,var(--mid));box-shadow:inset 0 0 5px #ffe4a9,0 6px 12px #00191bcc;--light:#ff9477;--mid:#cd2933;--dark:#680e24}
+.gold{--light:#fffad2;--mid:#efb748;--dark:#a15512;color:#57270c;text-shadow:0 1px #fff5}
+.blue{--light:#9cffff;--mid:#159a9c;--dark:#034453}
+.ball:before{content:"";position:absolute;top:-10%;left:36%;width:28%;height:14%;background:repeating-linear-gradient(90deg,#bb792e,#fff4b1 30%,#bb792e 50%);border-radius:25%}
+.ball:hover,.ball:focus-visible{transform:scale(1.13)}
+.done:after{content:"✓";position:absolute;right:-8%;bottom:0;background:#fff0c1;color:#154845;border-radius:50%;font: bold max(11px,2.4cqw)/1.5 system-ui;width:1.5em;text-shadow:none}
+#count{font-size:13px;color:#a6c4c6;margin:18px 0 0 5px}
+dialog{background:linear-gradient(145deg,#103941,#061f2b);border:1px solid #efcc854d;color:inherit;border-radius:26px;width:min(460px,94%);padding:36px 24px;text-align:center}
+dialog::backdrop{background:#010e19ad;backdrop-filter:blur(8px)}
+h2{white-space:nowrap;font-size:38px;letter-spacing:-.03em;margin:14px 0 0}dialog p{text-wrap:balance;margin:0 auto 24px}svg{display:block;width:100%;max-height:32svh;margin:12px auto;color:#ffda8a;font:13px system-ui}
+#close{position:absolute;right:9px;top:6px;font-size:26px;width:44px;height:44px}
+@media(max-width:760px){main{flex-direction:column;padding:32px 0 85px;text-align:center}article{width:100%;padding:0 14px}h1{font-size:clamp(39px,12vw,70px);margin:12px 0}p{margin:0 auto;font-size:15px}#tree{width:min(100%,510px);margin:8px 0}#controls{position:absolute;bottom:15px;left:0;width:100%}#count{margin:6px 0}.ball{width:max(11%,41px);font-size:max(19px,5cqw)}}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+</style>
+<body><canvas id="night"></canvas>
+<main><article><small>✦ &nbsp; С Новым годом!</small>
+<h1>Ёлка <em>желаний</em></h1>
+<p>Выбери шар на&nbsp;ёлке и&nbsp;узнай,<br>что&nbsp;тебе сулит новый год.</p>
+<div id="controls"><button id="random" class="action">✧ &nbsp; Мне повезёт!</button><div id="count" aria-live="polite"></div></div></article>
+<section id="tree" aria-label="Шары с пожеланиями"><canvas id="pine" width="1440" height="1764" style="top:-5%;height:105%"></canvas></section></main>
+<canvas id="snow"></canvas>
+<dialog aria-labelledby="heading"><button id="close" aria-label="Закрыть">×</button><small id="number"></small><h2 id="heading"></h2><svg viewBox="0 0 360 200" role="img"></svg><p id="wish"></p><button class="action" id="back">Выбрать другой шар</button></dialog>
+<script>
+const $=s=>document.querySelector(s),seq=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join(''),tau=2*Math.PI
+let seed=99
+function r(){return (seed=seed*16807%2147483647)/2147483647}
+function dot(c,x,y,a,color){c.fillStyle=color;c.beginPath();c.arc(x,y,a,0,tau);c.fill()}
+function glow(c,x,y,a){let g=c.createRadialGradient(x,y,0,x,y,a);g.addColorStop(0,'#ffb93899');g.addColorStop(1,'#ffaf2700');dot(c,x,y,a,g)}
+const c=$('#pine').getContext('2d');c.scale(2.4,2.4);c.translate(0,35)
+function line(x,y,X,Y,col,w){c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.stroke()}
+function twig(x,y,dx,dy,d){
+let X=x+dx,Y=y+dy
+line(x,y,X,Y,d?'#06332d':'#1a6952',d*2+.8)
+if(d){for(let j=0;j<12;j++){
+let t=.1+j*.075,a=(j%2?1:-1)*(.35+r()*.7),l=(1.15-t)*.36+.09
+twig(x+dx*t,y+dy*t,(dx*Math.cos(a)-dy*Math.sin(a))*l,(dy*Math.cos(a)+dx*Math.sin(a))*l,d-1)
+}}else{
+let a=Math.atan2(dy,dx)
+for(let j=0;j<22;j++){let t=r(),b=a+(r()-.5)*2.5,l=5+r()*11
+line(x+dx*t,y+dy*t,x+dx*t+l*Math.cos(b),y+dy*t+l*Math.sin(b),['#073d35','#12634c','#278364','#52a580','#0c513f'][Math.floor(r()*5)],.9)}
+}}
+line(300,90,300,648,'#543b2a',30)
+for(let i=40;i>=0;i--){
+let y=85+i*12.3,w=24+i*5.7
+for(let s of [-1,1]){let dx=s*w*(.78+.22*r()),dy=28+r()*55
+line(300,y,300+dx,y+dy,'#042d28',w*.21)
+twig(300,y,dx,dy,2);twig(300,y,w*s*r()*.62,56+r()*38,2)}
+}
+for(let j=0;j<5;j++){
+let w=57+j*46
+for(let i=-w;i<=w;i+=5){let y=138+j*110+42*(1-(i/w)**2)+i/w*(j%2?22:-22)
+dot(c,300+i,y,1.3,'#cf984a')
+if((i+w)%20===0){glow(c,300+i,y,21);dot(c,300+i,y,3,'#fff6b4')}}
+}
+for(let i=0;i<190;i++){let y=115+r()*503,x=300+(r()-.5)*y*.86;glow(c,x,y,10);dot(c,x,y,1+r()*2,'#ffe698')}
+glow(c,300,61,83)
+function star(i){let a=tau*i/10,l=i%2?20:46;return [300+Math.sin(a)*l,61-Math.cos(a)*l]}
+for(let i=0;i<10;i++){c.beginPath();c.moveTo(300,61);c.lineTo(...star(i));c.lineTo(...star(i+1));c.fillStyle=i%2?'#e6a438':'#ffed9a';c.fill()}
+function landscape(){
+let w=innerWidth,h=innerHeight,b=$('#night'),g=b.getContext('2d');b.width=w;b.height=h
+for(let i=0;i<w*.22;i++){let x=r()*w,y=r()*h;dot(g,x,y,r()*1.3,'#ffefbf99');if(i%14===0){glow(g,x,y,12);g.fillStyle='#ffedbe';g.fillRect(x-4,y,9,1);g.fillRect(x,y-5,1,11)}}
+for(let j=0;j<3;j++){g.fillStyle=['#19414b','#103440','#072630'][j]
+for(let x=0;x<w+25;x+=4){let y=h*(.84+j*.075+.045*Math.sin(x/w*7+j*3)),l=10+r()*h*.12
+g.fillRect(x,y,5,h);for(let k=0;k<4;k++){let a=l*(.08+k*.035),t=y-l+k*l*.2;g.beginPath();g.moveTo(x,t);g.lineTo(x+a,t+l*.45);g.lineTo(x-a,t+l*.45);g.fill()}}}
+$('#snow').width=w;$('#snow').height=h}
+landscape();addEventListener('resize',landscape)
+let flakes=Array.from({length:110},()=>[r(),r(),.5+r()*1.6])
+function fall(t){let g=$('#snow').getContext('2d'),w=innerWidth,h=innerHeight;g.clearRect(0,0,w,h)
+for(let [x,y,a] of flakes)dot(g,x*w+16*Math.sin(t*.0005+y*40),(y*h+t*.015*a)%h,a,'#efffff88')
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches)requestAnimationFrame(fall)}
+fall(0)
+const gold='#ffda8a',mint='#66d5bc',red='#ff9083',grid='#326067'
+const circle=(x,y,r,f=gold)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`,
+label=(x,y,t)=>`<text x="${x}" y="${y}" fill="#f3f5e6" text-anchor="middle">${t}</text>`,
+path=(d,s=gold,w=3,f='none')=>`<path d="${d}" stroke="${s}" stroke-width="${w}" fill="${f}" stroke-linejoin="round" stroke-linecap="round"/>`,
+rect=(x,y,w,h,f)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="${f}"/>`,
+point=(i,l)=>[180+l*Math.sin(i*tau/6),100-l*Math.cos(i*tau/6)],
+hex=l=> 'M'+Array.from({length:6},(_,i)=>point(i,l)).join('L')+'Z',
+ring=(x,y,l,p,f)=>`<circle cx="${x}" cy="${y}" r="${l}" stroke="${f}" stroke-width="16" fill="none" pathLength="100" stroke-dasharray="${p} 100" transform="rotate(-90 ${x} ${y})"/>`
+const data=[
+['Всё в балансе','Пусть в новом году хватает сил на любимое дело, времени на близких и тихих вечеров наедине с собой.','Радар с шестью равными осями',
+seq(4,i=>path(hex(16+i*16),grid,1))+seq(6,i=>path('M180 100L'+point(i,64),grid,1))+path(hex(56),mint,2,'#66d5bc44')+seq(6,i=>circle(...point(i,56),4)+label(...point(i,86).map((v,j)=>v+(j?5:0)),['Сон','Работа','Друзья','Отдых','Семья','Хобби'][i]))],
+['Новый уровень','Пусть однажды ты откроешь старый рабочий проект и с улыбкой подумаешь, как многому удалось научиться за год.','График профессионального роста',
+seq(5,i=>path('M32 '+(32+i*31)+'h296',grid,1))+path('M35 154L98 111L150 121L220 65L264 76L323 21',mint,4)+path('M301 22L323 21L321 44',gold,4)+label(52,180,'Январь')+label(302,180,'Декабрь')],
+['Время для себя','Пусть в календаре почаще встречаются дни, когда можно выключить будильник и никуда не спешить.','Календарь свободных дней',
+seq(7,i=>label(66+38*i,26,['Пн','Вт','Ср','Чт','Пт','Сб','Вс'][i]))+seq(31,i=>rect(51+i%7*38,36+Math.floor(i/7)*32,29,25,i%7>4?gold:i%4?grid:mint))],
+['Свои люди','Пусть рядом будут те, кому можно позвонить без повода. И пусть в этом году чаще получается собраться за одним столом.','Сеть друзей',
+seq(6,i=>path('M180 100L'+point(i,74),mint,2))+path(hex(74),grid,2)+seq(6,i=>circle(...point(i,74),13,i%2?mint:gold))+circle(180,100,29,red)+label(180,105,'Ты')],
+['Копилка мечты','Пусть с каждой зарплатой заветная поездка становится ближе. И пусть скоро вместо цен на билеты ты будешь смотреть прогноз погоды у моря.','Столбцы накоплений',
+seq(8,i=>rect(34+i*37,162-15*i-22,27,22+15*i,i===7?gold:mint))+label(180,185,'Шаг за шагом к морю')],
+['Полный заряд','Пусть утром хочется строить планы, а вечером остаются силы и на прогулку, и на танцы на кухне.','Индикатор энергии',
+path('M65 144a115 115 0 0 1 230 0',mint,18)+path('M180 144L270 81',gold,5)+circle(180,144,9)+label(65,177,'0 %')+label(294,177,'100 %')],
+['Маленькие радости','Пусть каждый день найдётся повод улыбнуться. Даже если это просто горячая булочка по дороге домой.','Пузырьковая диаграмма радостей',
+circle(135,99,69,'#167770')+circle(255,66,49,'#b04b48')+circle(240,150,35,'#986124')+label(135,104,'Объятия')+label(255,71,'Смех')+label(240,155,'Кофе')],
+['На своей волне','Пусть после каждой шумной недели будет тихое воскресенье, а после долгого затишья приходит вдохновение.','Волны активности и покоя',
+path('M20 100H340',grid,1)+path('M20 100q40 -130 80 0t80 0t80 0t80 0',mint,4)+label(65,19,'Идеи')+label(298,190,'Покой')],
+['Общие интересы','Пусть любимое увлечение подарит тебе новых друзей. С ними даже вставать в шесть утра ради похода будет в радость.','Диаграмма Венна',
+path('M142 32a68 68 0 1 0 .1 0Z',mint,2,'#66d5bc44')+path('M218 32a68 68 0 1 0 .1 0Z',gold,2,'#ffda8a44')+label(116,105,'Хобби')+label(246,105,'Люди')+label(180,105,'♥')],
+['Сбылось!','Пусть в этом году у самой давней мечты появится дата, а рядом с ней в списке дел — большая галочка.','Кольцевая диаграмма исполнения мечты',
+ring(180,100,74,100,gold)+path('M151 87l20 20 38 -40',mint,7)+label(180,137,'100 %')]
+]
+function typeset(value){
+return value.replace(/(?<!\S)(и|а|но|или|что|как|если|когда|кому|в|с|к|у|за|на|по|для|без|после|ради|вместо|не|ты|—) /giu,'$1\u00a0')
+}
+function fitHeading(){
+const heading=$('#heading')
+if(!modal.open)return
+heading.style.fontSize=''
+for(let size=38;size>16 && heading.scrollWidth>heading.clientWidth;){
+heading.style.fontSize=--size+'px'
+}
+}
+addEventListener('resize',fitHeading)
+const modal=$('dialog'),buttons=[]
+function update(){$('#count').textContent='Открыто '+buttons.filter(b=>b.classList.contains('done')).length+' из 10'}
+;[[300,188,0],[237,310,1],[367,292,2],[155,433,2],[299,415,0],[448,435,1],[101,568,0],[232,550,1],[371,573,2],[499,552,0]].forEach(([x,y,k],i)=>{
+let b=document.createElement('button');buttons.push(b);b.className='ball '+['','gold','blue'][k];b.style.left=x/6+'%';b.style.top=y/7+'%';b.textContent=i+1;b.setAttribute('aria-label','Шар '+(i+1));$('#tree').append(b)
+b.onclick=()=>{
+let [title,msg,desc,graph]=data[i]
+$('#heading').textContent=title;$('#number').textContent='✦ Шар № '+(i+1)+' ✦';$('#wish').textContent=typeset(msg);#wish.style.textWrap=i===5?'pretty':'balance';$('svg').innerHTML=graph;$('svg').setAttribute('aria-label',desc)
+b.classList.add('done');b.setAttribute('aria-label','Шар '+(i+1)+', открыто');update();modal.showModal();fitHeading()
+}})
+update()
+$('#random').onclick=()=>{let pool=buttons.filter(b=>!b.classList.contains('done'));if(!pool.length)pool=buttons;pool[Math.floor(Math.random()*pool.length)].click()}
+$('#close').onclick=$('#back').onclick=()=>modal.close()
+modal.onclick=e=>{if(e.target===modal&&!modal.matches(':hover'))modal.close()}
+</script></body></html>
